@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aetherflow Save Vault</title>
+  <title>Aetherflow Live Leaderboard</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -19,148 +19,22 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 8px;
+      padding: 6px;
     }
     .card {
       width: 100%;
       max-width: 500px;
       height: 100%;
-      max-height: 620px;
+      max-height: 640px;
       display: flex;
       flex-direction: column;
+      gap: 6px;
       background: rgba(11, 16, 28, 0.96);
       border: 1.5px solid rgba(250, 204, 21, 0.45);
       border-radius: 14px;
-      padding: 11px 12px;
+      padding: 10px 12px;
       box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55), 0 0 28px rgba(56, 242, 255, 0.12);
       overflow: hidden;
-    }
-    .nav-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 9px;
-      flex-shrink: 0;
-    }
-    .nav-tab {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid #334155;
-      color: #94a3b8;
-      border-radius: 8px;
-      padding: 7px 6px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .nav-tab.active {
-      background: linear-gradient(180deg, rgba(250, 204, 21, 0.2), rgba(202, 138, 4, 0.12));
-      border-color: #facc15;
-      color: #fde047;
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.15);
-    }
-    .view {
-      display: none;
-      flex: 1;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-    }
-    .view.active {
-      display: flex;
-    }
-
-    /* Vault Backup Tab */
-    .badge {
-      align-self: flex-start;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(52, 211, 153, 0.55);
-      color: #6ee7b7;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #34d399;
-      box-shadow: 0 0 8px #34d399;
-    }
-    h1 {
-      margin: 10px 0 6px;
-      font-size: 17px;
-      color: #fde047;
-      letter-spacing: 0.02em;
-    }
-    p.desc {
-      margin: 0 0 10px;
-      font-size: 12px;
-      line-height: 1.45;
-      color: #94a3b8;
-    }
-    .box {
-      background: rgba(5, 9, 20, 0.92);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11.5px;
-      line-height: 1.55;
-      color: #bae6fd;
-    }
-    .inspect-btn {
-      align-self: flex-start;
-      margin-top: 8px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      color: #94a3b8;
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 10.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .raw-keys {
-      display: none;
-      margin-top: 8px;
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      background: rgba(2, 6, 15, 0.95);
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      padding: 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 10px;
-      line-height: 1.45;
-      color: #94a3b8;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .raw-keys.open { display: block; }
-    .muted {
-      color: #64748b;
-      font-size: 10.5px;
-      margin-top: auto;
-      padding-top: 8px;
-    }
-    .ok { color: #6ee7b7; font-weight: 700; }
-    .empty { color: #fcd34d; font-weight: 700; }
-
-    /* Leaderboard Tab */
-    .lb-wrap {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      gap: 6px;
-      min-height: 0;
     }
     .top-bar {
       display: flex;
@@ -180,6 +54,7 @@
       outline: none;
     }
     .name-input:focus { border-color: #facc15; }
+    .name-input.err { border-color: #f87171; }
     .btn {
       background: #1e293b;
       border: 1px solid #475569;
@@ -198,7 +73,18 @@
     }
     .btn:disabled { opacity: 0.45; cursor: default; }
 
-    /* Clean 3x2 grid — zero clipping on any portrait phone */
+    .err-msg {
+      display: none;
+      font-size: 10.5px;
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.35);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 6px;
+      padding: 4px 8px;
+      flex-shrink: 0;
+    }
+    .err-msg.show { display: block; }
+
     .filters {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -248,7 +134,7 @@
       grid-template-columns: 30px 1fr 62px 54px 28px;
       align-items: center;
       gap: 4px;
-      padding: 4px 6px;
+      padding: 4.5px 6px;
       border-radius: 6px;
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid #1e293b;
@@ -301,7 +187,7 @@
     }
     .status {
       text-align: center;
-      padding: 20px 8px;
+      padding: 24px 8px;
       color: #94a3b8;
       font-size: 12px;
     }
@@ -309,53 +195,29 @@
 </head>
 <body>
   <main class="card">
-    <div class="nav-tabs">
-      <button id="tabLbBtn" class="nav-tab active" type="button">🏆 Live Leaderboard</button>
-      <button id="tabVaultBtn" class="nav-tab" type="button">🗄 Vault Backup</button>
+    <div class="top-bar">
+      <input id="wName" class="name-input" maxlength="16" placeholder="Hero Name" />
+      <button id="saveNameBtn" class="btn btn-gold" type="button">Update Name</button>
+      <button id="refreshBtn" class="btn" type="button" title="Refresh">↻</button>
     </div>
-
-    <!-- TAB 1 (DEFAULT): LIVE SUPABASE LEADERBOARD -->
-    <section id="viewLb" class="view active">
-      <div class="lb-wrap">
-        <div class="top-bar">
-          <input id="wName" class="name-input" maxlength="16" placeholder="Warden Name" />
-          <button id="saveNameBtn" class="btn btn-gold" type="button">Save &amp; Sync</button>
-          <button id="refreshBtn" class="btn" type="button" title="Refresh">↻</button>
-        </div>
-        <div id="filters" class="filters"></div>
-        <div id="meBar" class="me-bar">Loading global standing...</div>
-        <div class="row head">
-          <div class="rk">#</div>
-          <div>WARDEN</div>
-          <div class="num">AT / LV</div>
-          <div class="num">POWER</div>
-          <div class="zone">Z</div>
-        </div>
-        <div id="board" class="board">
-          <div class="status">Connecting to Aetherflow Rankings...</div>
-        </div>
-        <div class="pager">
-          <button id="prevBtn" class="btn" type="button">‹ Prev</button>
-          <span id="pageInfo">Page 1 / 1</span>
-          <button id="nextBtn" class="btn" type="button">Next ›</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: VAULT BACKUP STATUS -->
-    <section id="viewVault" class="view">
-      <div class="badge"><span class="dot"></span> idb+ls bridge</div>
-      <h1>Aetherflow Save Vault — Active &amp; Ready</h1>
-      <p class="desc">
-        This fixed-origin GitHub Pages vault securely stores your Aetherflow save in browser IndexedDB + localStorage across sessions.
-      </p>
-      <div id="vault-status" class="box">Checking stored save...</div>
-      <button id="inspectKeysBtn" class="inspect-btn" type="button">Inspect Save Fields ▾</button>
-      <div id="rawKeysBox" class="raw-keys"></div>
-      <div class="muted">
-        Origin allowlist: *.scf.usercontent.goog · jkcolab-hub.github.io · localhost
-      </div>
-    </section>
+    <div id="errMsg" class="err-msg"></div>
+    <div id="filters" class="filters"></div>
+    <div id="meBar" class="me-bar">Loading global standing...</div>
+    <div class="row head">
+      <div class="rk">#</div>
+      <div>WARDEN</div>
+      <div class="num">AT / LV</div>
+      <div class="num">POWER</div>
+      <div class="zone">Z</div>
+    </div>
+    <div id="board" class="board">
+      <div class="status">Connecting to Aetherflow Rankings...</div>
+    </div>
+    <div class="pager">
+      <button id="prevBtn" class="btn" type="button">‹ Prev</button>
+      <span id="pageInfo">Page 1 / 1</span>
+      <button id="nextBtn" class="btn" type="button">Next ›</button>
+    </div>
   </main>
 
   <script>
@@ -363,7 +225,7 @@
     'use strict';
 
     // =========================================================================
-    // 1. SUPABASE & VAULT CONSTANTS
+    // 1. SUPABASE & SILENT SAVE-BRIDGE CONSTANTS
     // =========================================================================
     var SUPABASE_URL = 'https://yjfaxsodftlitvjyyfpa.supabase.co';
     var SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_U5uWj3RYCoCR5XPq1J5Szg_nLCJvCD_';
@@ -375,6 +237,7 @@
 
     var KEY_ID = 'aetherflow_lb_player_id';
     var KEY_NAME = 'aetherflow_lb_warden_name';
+    var KEY_LAST_SAVE_NAME = 'aetherflow_lb_last_save_name';
     var KEY_LAST_SYNC = 'aetherflow_lb_last_sync';
 
     var ALLOWED_SCF_RE = /^https:\/\/[a-z0-9-]+\.scf\.usercontent\.goog$/i;
@@ -401,7 +264,58 @@
     }
 
     // =========================================================================
-    // 2. INDEXEDDB + LOCALSTORAGE SAVE BRIDGE (UNCHANGED CORE)
+    // 2. PROFANITY & INAPPROPRIATE NAME FILTER (LEETSPEAK-AWARE)
+    // =========================================================================
+    var SUBSTRING_BLOCK_RE = /(f+u+c+k+|s+h+i+t+|b+i+t+c+h+|c+u+n+t+|n+i+g{2,}|f+a+g+[oi]+t+|r+e+t+a+r+d+|w+h+o+r+e+|p+u+s{2,}[yi]|a+s{2,}h+o+l+e+|a+r+s+e+h+o+l+e+|d+i+c+k+h+e+a+d+|c+o+c+k+s+u+c+k+|m+o+t+h+e+r+f+|p+e+n+i+s+|v+a+g+i+n+a+|d+i+l+d+o+|b+l+o+w+j+o+b+|h+a+n+d+j+o+b+|r+i+m+j+o+b+|c+u+m+s+h+o+t+|j+a+c+k+o+f+f+|j+e+r+k+o+f+f+|p+o+r+n+|h+e+n+t+a+i+|o+r+g+a+s+m+|s+e+m+e+n+|s+c+r+o+t+u+m+|t+e+s+t+i+c+l+e+|j+i+z{2,}|n+a+z+i+|h+i+t+l+e+r+|s+w+a+s+t+i+k+a+|k+i+k+e+|c+h+i+n+k+|s+p+i+c+k?|t+r+a+n{2,}y+|m+o+l+e+s+t+|p+e+d+o+p+h|i+n+c+e+s+t+|b+a+s+t+a+r+d+|d+o+u+c+h+e+|w+a+n+k+e+r+|t+w+a+t+|s+k+a+n+k+|b+o{2,}b+s+|t+i+t{2,}i+e+s+|g+o+f+u+c+k+|s+t+f+u+|g+t+f+o+)/i;
+
+    var EXACT_TOKEN_BLOCK_RE = /^(a+s{2,}(e+s+)?|c+u+m+|d+i+c+k+s?|c+o+c+k+s?|t+i+t+s?|f+a+g+s?|h+o+e+s?|p+i+s{2,}|a+n+a+l+|s+e+x+y?|k+y+s+|w+t+f+|m+i+l+f+|t+h+o+t+|f+u+k+|f+c+k+|s+h+t+|b+t+c+h+|c+n+t+|n+i+g+[aer]*|r+a+p+e+[ds]?|r+a+p+i+s+t+|k+k+k+|p+e+d+o+|c+l+i+t+|p+r+i+c+k+|s+l+u+t+s?|a+n+u+s+|s+u+c+k+s?|c+h+o+d+e+)$/i;
+
+    function normalizeLeet(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/0/g, 'o')
+        .replace(/1/g, 'i')
+        .replace(/3/g, 'e')
+        .replace(/4/g, 'a')
+        .replace(/5/g, 's')
+        .replace(/7/g, 't')
+        .replace(/8/g, 'b')
+        .replace(/@/g, 'a')
+        .replace(/\$/g, 's')
+        .replace(/!/g, 'i')
+        .replace(/\+/g, 't');
+    }
+
+    function validateWardenName(raw) {
+      var clean = String(raw || '')
+        .replace(/[^a-zA-Z0-9 _-]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 16);
+
+      if (clean.length < 2) {
+        return { ok: false, clean: clean, reason: 'Name must be at least 2 characters.' };
+      }
+
+      var leet = normalizeLeet(clean);
+      var squashed = leet.replace(/[^a-z]/g, '');
+
+      if (SUBSTRING_BLOCK_RE.test(squashed)) {
+        return { ok: false, clean: clean, reason: 'Please choose an appropriate Hero name.' };
+      }
+
+      var tokens = leet.split(/[^a-z]+/);
+      for (var i = 0; i < tokens.length; i++) {
+        if (tokens[i] && EXACT_TOKEN_BLOCK_RE.test(tokens[i])) {
+          return { ok: false, clean: clean, reason: 'Please choose an appropriate Hero name.' };
+        }
+      }
+
+      return { ok: true, clean: clean, reason: '' };
+    }
+
+    // =========================================================================
+    // 3. SILENT INDEXEDDB + LOCALSTORAGE SAVE BRIDGE (UNCHANGED CORE)
     // =========================================================================
     function openDb() {
       if (dbPromise) return dbPromise;
@@ -513,7 +427,7 @@
     }
 
     // =========================================================================
-    // 3. SAVE DECODER & EXACT POWER EXTRACTOR
+    // 4. SAVE DECODER & STATS / NAME SYNC
     // =========================================================================
     function normalizeHeroClass(rawClass) {
       var s = String(rawClass || '').toLowerCase().trim();
@@ -548,8 +462,10 @@
         var heroClass = normalizeHeroClass(
           data.heroClassName || data.heroClass || data.selectedClass || data.classId || data.activeClass
         );
+        var heroName = String(
+          data.heroName || data.wardenName || data.playerName || data.callsign || ''
+        ).trim();
 
-        // Check direct saved power fields, nested stats, and local record arrays
         var directPower = Number(
           data.heroPower || data.currentPower || data.peakPower || data.bestPower ||
           data.playerPower || data.power || data.pwr || data.totalPower || data.combatPower ||
@@ -565,7 +481,6 @@
         );
 
         var rawPower = Math.max(isFinite(directPower) ? directPower : 0, recordPower);
-        var powerSource = directPower > 0 ? 'exact' : (recordPower > 0 ? 'record' : 'estimated');
 
         if (!rawPower || !isFinite(rawPower) || rawPower < 1) {
           var gearBonus = 0;
@@ -607,65 +522,20 @@
         );
 
         return {
+          heroName: heroName,
           heroClass: heroClass,
           ascensionTier: at,
           level: level,
           power: power,
-          powerSource: powerSource,
           deepestZone: deepestZone,
           bestMassacre: bestMassacre,
-          isDebugTainted: isDebugTainted,
-          savedAt: data.savedAt || null,
-          rawData: data
+          isDebugTainted: isDebugTainted
         };
       } catch (e) {
         return null;
       }
     }
 
-    function refreshStatusUi() {
-      var el = document.getElementById('vault-status');
-      var rawBox = document.getElementById('rawKeysBox');
-      if (!el) return;
-      loadValue(DEFAULT_KEY).then(function (raw) {
-        if (!raw) {
-          el.innerHTML =
-            '<div class="empty">Vault Empty — No save stored yet</div>' +
-            '<div>Ready to receive automatic saves from Aetherflow.</div>';
-          if (rawBox) rawBox.textContent = 'No save JSON stored yet.';
-          return;
-        }
-        var kb = (raw.length / 1024).toFixed(1) + ' KB';
-        var detail = 'Key: ' + DEFAULT_KEY + ' · Size: ' + kb;
-        var summary = extractHeroSummary(raw);
-        if (summary) {
-          var ts = summary.savedAt ? new Date(summary.savedAt).toLocaleString() : 'Recorded';
-          var pwrLabel = summary.powerSource === 'exact' ? '' : ' (' + summary.powerSource + ')';
-          detail =
-            'Hero Lv.' + summary.level + ' · AT ' + summary.ascensionTier + ' · PWR ' + summary.power + pwrLabel +
-            '<br/>Class: ' + escapeHtml(summary.heroClass) + ' · Zone ' + summary.deepestZone + ' · ' + kb +
-            '<br/>Updated: ' + ts;
-
-          if (rawBox && summary.rawData) {
-            var lines = Object.keys(summary.rawData).sort().map(function (k) {
-              var v = summary.rawData[k];
-              if (v === null || v === undefined) return k + ': ' + String(v);
-              if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') {
-                return k + ': ' + String(v).slice(0, 48);
-              }
-              if (Array.isArray(v)) return k + ': Array(' + v.length + ')';
-              return k + ': {' + Object.keys(v).slice(0, 6).join(', ') + '}';
-            });
-            rawBox.textContent = lines.join('\n');
-          }
-        }
-        el.innerHTML = '<div class="ok">✓ Save Stored in Vault</div><div>' + detail + '</div>';
-      });
-    }
-
-    // =========================================================================
-    // 4. SUPABASE LEADERBOARD ENGINE
-    // =========================================================================
     function getOrCreatePlayerId() {
       var id = lsGet(KEY_ID);
       if (id && /^[a-zA-Z0-9_-]{16,64}$/.test(id)) return id;
@@ -680,10 +550,29 @@
 
     function getOrCreateWardenName() {
       var name = lsGet(KEY_NAME);
-      if (name && name.trim()) return name.trim().slice(0, 16);
+      if (name) {
+        var v = validateWardenName(name);
+        if (v.ok) return v.clean;
+      }
       name = 'Warden-' + Math.floor(1000 + Math.random() * 9000);
       lsSet(KEY_NAME, name);
       return name;
+    }
+
+    function syncNameFromSave(summary) {
+      if (!summary || !summary.heroName) return;
+      var check = validateWardenName(summary.heroName);
+      if (!check.ok) return;
+      var lastFromSave = lsGet(KEY_LAST_SAVE_NAME) || '';
+      var currentLbName = lsGet(KEY_NAME) || '';
+      // Auto-adopt heroName from the game on start or whenever renamed in-game
+      if (check.clean !== lastFromSave || !currentLbName || /^Warden-\d{4}$/.test(currentLbName)) {
+        lsSet(KEY_LAST_SAVE_NAME, check.clean);
+        lsSet(KEY_NAME, check.clean);
+        if (wNameInput && document.activeElement !== wNameInput) {
+          wNameInput.value = check.clean;
+        }
+      }
     }
 
     function escapeHtml(str) {
@@ -702,6 +591,9 @@
       return String(Math.floor(v));
     }
 
+    // =========================================================================
+    // 5. SUPABASE LEADERBOARD API
+    // =========================================================================
     function callSupabaseRpc(rpcName, payload) {
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
@@ -729,8 +621,11 @@
 
     function syncSaveToLeaderboard(rawStr, force) {
       var summary = extractHeroSummary(rawStr);
-      if (!summary || summary.isDebugTainted) {
-        return Promise.resolve({ skipped: true, tainted: Boolean(summary && summary.isDebugTainted) });
+      if (!summary) return Promise.resolve({ skipped: true });
+      syncNameFromSave(summary);
+
+      if (summary.isDebugTainted) {
+        return Promise.resolve({ skipped: true, tainted: true });
       }
       var now = Date.now();
       var last = Number(lsGet(KEY_LAST_SYNC) || 0);
@@ -754,7 +649,7 @@
     }
 
     // =========================================================================
-    // 5. MESSAGE LISTENER (BRIDGES SAVES + AUTO-SYNCS LEADERBOARD)
+    // 6. SILENT SAVE MESSAGE LISTENER
     // =========================================================================
     window.addEventListener('message', function (event) {
       if (!isAllowedOrigin(event.origin)) return;
@@ -774,6 +669,7 @@
       if (msg.type === 'LOAD') {
         loadValue(key)
           .then(function (payload) {
+            if (payload) syncNameFromSave(extractHeroSummary(payload));
             replyTo(src, orig, { type: 'LOAD_RESULT', reqId: reqId, ok: true, payload: payload });
           })
           .catch(function (err) {
@@ -790,7 +686,6 @@
         var payloadStr = typeof msg.payload === 'string' ? msg.payload : JSON.stringify(msg.payload);
         saveValue(key, payloadStr)
           .then(function (ok) {
-            refreshStatusUi();
             replyTo(src, orig, { type: 'SAVE_RESULT', reqId: reqId, ok: ok });
             syncSaveToLeaderboard(payloadStr, false).catch(function () {});
           })
@@ -803,7 +698,6 @@
       if (msg.type === 'CLEAR') {
         clearValue(key)
           .then(function () {
-            refreshStatusUi();
             replyTo(src, orig, { type: 'CLEAR_RESULT', reqId: reqId, ok: true });
           })
           .catch(function (err) {
@@ -813,19 +707,12 @@
     });
 
     // =========================================================================
-    // 6. TABS & LEADERBOARD UI CONTROLLER
+    // 7. LEADERBOARD UI CONTROLLER
     // =========================================================================
-    var tabVaultBtn = document.getElementById('tabVaultBtn');
-    var tabLbBtn = document.getElementById('tabLbBtn');
-    var viewVault = document.getElementById('viewVault');
-    var viewLb = document.getElementById('viewLb');
-
-    var inspectKeysBtn = document.getElementById('inspectKeysBtn');
-    var rawKeysBox = document.getElementById('rawKeysBox');
-
     var wNameInput = document.getElementById('wName');
     var saveNameBtn = document.getElementById('saveNameBtn');
     var refreshBtn = document.getElementById('refreshBtn');
+    var errMsgEl = document.getElementById('errMsg');
     var filtersEl = document.getElementById('filters');
     var meBarEl = document.getElementById('meBar');
     var boardEl = document.getElementById('board');
@@ -837,34 +724,24 @@
     var entries = [];
     var myRank = null;
     var page = 0;
-    var PAGE_SIZE = 7;
+    var PAGE_SIZE = 8;
     var lastOpenFetch = 0;
 
     wNameInput.value = getOrCreateWardenName();
 
-    inspectKeysBtn.onclick = function () {
-      var open = rawKeysBox.classList.toggle('open');
-      inspectKeysBtn.textContent = open ? 'Hide Save Fields ▴' : 'Inspect Save Fields ▾';
-    };
-
-    function switchTab(tab) {
-      if (tab === 'lb') {
-        tabVaultBtn.classList.remove('active');
-        tabLbBtn.classList.add('active');
-        viewVault.classList.remove('active');
-        viewLb.classList.add('active');
-        loadBoard(true);
+    function showError(msg) {
+      if (!msg) {
+        errMsgEl.textContent = '';
+        errMsgEl.classList.remove('show');
+        wNameInput.classList.remove('err');
       } else {
-        tabLbBtn.classList.remove('active');
-        tabVaultBtn.classList.add('active');
-        viewLb.classList.remove('active');
-        viewVault.classList.add('active');
-        refreshStatusUi();
+        errMsgEl.textContent = msg;
+        errMsgEl.classList.add('show');
+        wNameInput.classList.add('err');
       }
     }
 
-    tabVaultBtn.onclick = function () { switchTab('vault'); };
-    tabLbBtn.onclick = function () { switchTab('lb'); };
+    wNameInput.oninput = function () { showError(''); };
 
     function renderFilters() {
       var list = ['All'].concat(VALID_CLASSES);
@@ -897,7 +774,7 @@
           '<span class="pwr">AT' + myRank.ascensionTier + ' Lv.' + myRank.level + ' · ' + fmtNum(myRank.power) + '</span>';
       } else {
         meBarEl.className = 'me-bar';
-        meBarEl.innerHTML = '<span>Not ranked yet — tap Save &amp; Sync</span>';
+        meBarEl.innerHTML = '<span>Not ranked yet — play or tap Update Name</span>';
       }
 
       if (!entries.length) {
@@ -938,6 +815,8 @@
       refreshBtn.disabled = true;
       return loadValue(DEFAULT_KEY).then(function (rawStr) {
         var latestSummary = extractHeroSummary(rawStr);
+        if (latestSummary) syncNameFromSave(latestSummary);
+
         var syncStep = syncFirst && rawStr
           ? syncSaveToLeaderboard(rawStr, true).catch(function () {})
           : Promise.resolve();
@@ -960,13 +839,18 @@
     }
 
     saveNameBtn.onclick = function () {
-      var clean = wNameInput.value.replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 16) || 'Warden';
-      wNameInput.value = clean;
-      lsSet(KEY_NAME, clean);
+      var check = validateWardenName(wNameInput.value);
+      if (!check.ok) {
+        showError(check.reason);
+        return;
+      }
+      showError('');
+      wNameInput.value = check.clean;
+      lsSet(KEY_NAME, check.clean);
       saveNameBtn.textContent = 'Syncing...';
       saveNameBtn.disabled = true;
       loadBoard(true).finally(function () {
-        saveNameBtn.textContent = 'Save & Sync';
+        saveNameBtn.textContent = 'Update Name';
         saveNameBtn.disabled = false;
       });
     };
@@ -975,7 +859,6 @@
     prevBtn.onclick = function () { page--; renderBoard(null); };
     nextBtn.onclick = function () { page++; renderBoard(null); };
 
-    // Auto-refresh whenever the hidden 0x0 iframe expands into the visible modal
     function checkVisibleAndLoad() {
       if (window.innerWidth >= 140 && window.innerHeight >= 140) {
         var now = Date.now();
@@ -988,10 +871,11 @@
 
     window.addEventListener('resize', checkVisibleAndLoad);
 
-    // Initialize
     renderFilters();
-    refreshStatusUi();
-    checkVisibleAndLoad();
+    loadValue(DEFAULT_KEY).then(function (raw) {
+      if (raw) syncNameFromSave(extractHeroSummary(raw));
+      checkVisibleAndLoad();
+    });
 
     if (window.parent && window.parent !== window) {
       try {
