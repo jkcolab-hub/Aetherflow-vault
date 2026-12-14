@@ -380,5 +380,153 @@
     }
   })();
   </script>
+  <script>
+(() => {
+  const SUPABASE_URL = 'PASTE_SUPABASE_URL'; // e.g. 'https://xxxx.supabase.co' (no trailing slash)
+  const SUPABASE_PUBLISHABLE_KEY = 'PASTE_SUPABASE_PUBLISHABLE_KEY'; // 'sb_publishable_...'
+
+  function isAllowedOrigin(origin) {
+    if (!origin) return false;
+    return (
+      /^https:\/\/[a-z0-9-]+\.scf\.usercontent\.goog$/.test(origin) ||
+      /^https:\/\/([a-z0-9-]+\.)?playground\.google$/.test(origin) ||
+      /^https:\/\/[a-z0-9-]+\.github\.io$/.test(origin) ||
+      /^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(origin) ||
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+    );
+  }
+
+  async function callSupabaseRpc(rpcName, bodyObj) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${rpcName}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify(bodyObj),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+      }
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  window.addEventListener('message', async (event) => {
+    const msg = event.data;
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type !== 'VAULT_WRITE_HALL' && msg.type !== 'VAULT_READ_HALL') return;
+    if (!isAllowedOrigin(event.origin)) return;
+
+    const reply = (payload) => {
+      if (event.source && typeof event.source.postMessage === 'function') {
+        event.source.postMessage(payload, event.origin);
+      }
+    };
+
+    const requestId = msg.requestId || '';
+
+    if (!SUPABASE_URL || SUPABASE_URL.includes('PASTE_')) {
+      reply({ type: `${msg.type}_RESULT`, requestId, ok: false, error: 'Vault archive not configured' });
+      return;
+    }
+
+    if (msg.type === 'VAULT_WRITE_HALL') {
+      const d = msg.payload || {};
+      try {
+        const result = await callSupabaseRpc('submit_aetherflow_score', {
+          p_player_id: String(d.profileId || ''),
+          p_warden_name: String(d.callsign || 'Warden'),
+          p_hero_class: String(d.heroClass || 'Aether Initiate'),
+          p_ascension_tier: Math.floor(Number(d.ascensionTier) || 0),
+          p_level: Math.floor(Number(d.level) || 1),
+          p_power: Math.floor(Number(d.power) || 1),
+          p_deepest_zone: Math.floor(Number(d.deepestZone) || 1),
+          p_best_massacre: Math.floor(Number(d.bestMassacre) || 0),
+        });
+        reply({
+          type: 'VAULT_WRITE_HALL_RESULT',
+          requestId,
+          ok: true,
+          throttled: Boolean(result && result.throttled),
+          updatedAt: (result && result.updatedAt) || Date.now(),
+        });
+      } catch (err) {
+        reply({
+          type: 'VAULT_WRITE_HALL_RESULT',
+          requestId,
+          ok: false,
+          error: err && err.message ? err.message : 'Write failed',
+        });
+      }
+      return;
+    }
+
+    if (msg.type === 'VAULT_READ_HALL') {
+      const d = msg.payload || {};
+      try {
+        const result = await callSupabaseRpc('get_aetherflow_leaderboard', {
+          p_player_id: d.profileId ? String(d.profileId) : null,
+          p_hero_class: d.heroClass && d.heroClass !== 'All' ? String(d.heroClass) : null,
+        });
+
+        const entries = Array.isArray(result && result.entries)
+          ? result.entries.map((e) => ({
+              position: e.rank,
+              callsign: e.wardenName,
+              heroClass: e.heroClass,
+              ascensionTier: e.ascensionTier,
+              level: e.level,
+              power: e.power,
+              deepestZone: e.deepestZone,
+              bestMassacre: e.bestMassacre,
+              updatedAt: e.updatedAt,
+              isCurrent: Boolean(e.isMe),
+            }))
+          : [];
+
+        const m = result && result.myRank ? result.myRank : null;
+        const summary = m
+          ? {
+              position: m.rank,
+              totalCount: m.totalPlayers,
+              callsign: m.wardenName,
+              heroClass: m.heroClass,
+              ascensionTier: m.ascensionTier,
+              level: m.level,
+              power: m.power,
+              deepestZone: m.deepestZone,
+              bestMassacre: m.bestMassacre,
+            }
+          : null;
+
+        reply({
+          type: 'VAULT_READ_HALL_RESULT',
+          requestId,
+          ok: true,
+          entries,
+          summary,
+          timestamp: (result && result.serverTime) || Date.now(),
+        });
+      } catch (err) {
+        reply({
+          type: 'VAULT_READ_HALL_RESULT',
+          requestId,
+          ok: false,
+          error: err && err.message ? err.message : 'Read failed',
+        });
+      }
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
