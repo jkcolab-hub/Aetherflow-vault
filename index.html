@@ -6,28 +6,73 @@
   <title>Aetherflow Save Vault</title>
   <style>
     :root { color-scheme: dark; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       background: radial-gradient(circle at top, #131f3a 0%, #070b17 65%, #040710 100%);
       color: #e2e8f0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
     .card {
       width: 100%;
-      max-width: 480px;
-      background: rgba(11, 16, 28, 0.94);
+      max-width: 500px;
+      height: 100%;
+      max-height: 620px;
+      display: flex;
+      flex-direction: column;
+      background: rgba(11, 16, 28, 0.96);
       border: 1.5px solid rgba(250, 204, 21, 0.45);
-      border-radius: 16px;
-      padding: 22px 24px;
+      border-radius: 14px;
+      padding: 12px 14px;
       box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55), 0 0 28px rgba(56, 242, 255, 0.12);
+      overflow: hidden;
     }
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .nav-tab {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155;
+      color: #94a3b8;
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-tab.active {
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.2), rgba(202, 138, 4, 0.12));
+      border-color: #facc15;
+      color: #fde047;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.15);
+    }
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .view.active {
+      display: flex;
+    }
+
+    /* Vault Backup Tab */
     .badge {
+      align-self: flex-start;
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -36,70 +81,279 @@
       background: rgba(16, 185, 129, 0.15);
       border: 1px solid rgba(52, 211, 153, 0.55);
       color: #6ee7b7;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: #34d399;
       box-shadow: 0 0 8px #34d399;
     }
     h1 {
-      margin: 12px 0 6px;
-      font-size: 20px;
+      margin: 10px 0 6px;
+      font-size: 18px;
       color: #fde047;
       letter-spacing: 0.02em;
     }
-    p {
-      margin: 0 0 14px;
-      font-size: 13px;
-      line-height: 1.5;
+    p.desc {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
       color: #94a3b8;
     }
     .box {
       background: rgba(5, 9, 20, 0.92);
       border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 12px;
-      padding: 12px 14px;
+      border-radius: 10px;
+      padding: 11px 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
       line-height: 1.55;
       color: #bae6fd;
     }
-    .muted { color: #94a3b8; font-size: 11px; margin-top: 10px; }
+    .muted {
+      color: #64748b;
+      font-size: 11px;
+      margin-top: auto;
+      padding-top: 10px;
+    }
     .ok { color: #6ee7b7; font-weight: 700; }
     .empty { color: #fcd34d; font-weight: 700; }
+
+    /* Leaderboard Tab */
+    .lb-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 6px;
+      min-height: 0;
+    }
+    .top-bar {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .name-input {
+      flex: 1;
+      min-width: 0;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    .name-input:focus { border-color: #facc15; }
+    .btn {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-gold {
+      background: linear-gradient(180deg, #facc15, #ca8a04);
+      border-color: #fde047;
+      color: #090e1a;
+    }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+
+    .filters {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: 0 0 auto;
+      background: #0f172a;
+      border: 1px solid #263248;
+      color: #94a3b8;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: #1e3a5f;
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+
+    .me-bar {
+      background: linear-gradient(90deg, rgba(250, 204, 21, 0.14), rgba(56, 189, 248, 0.12));
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .me-bar.tainted {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(120, 53, 15, 0.3);
+      color: #fcd34d;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 32px 1fr 62px 54px 30px;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #1e293b;
+      font-size: 11px;
+    }
+    .row.head {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      flex-shrink: 0;
+    }
+    .row.me {
+      border-color: #38bdf8;
+      background: rgba(14, 116, 144, 0.28);
+    }
+    .board {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3.5px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .rk { font-weight: 800; text-align: center; }
+    .rk-1 { color: #facc15; }
+    .rk-2 { color: #e2e8f0; }
+    .rk-3 { color: #fb923c; }
+    .w-name {
+      font-weight: 700;
+      color: #f8fafc;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .w-cls { font-size: 9px; color: #94a3b8; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pwr { color: #facc15; font-weight: 700; }
+    .zone { text-align: center; color: #38bdf8; font-weight: 700; }
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #94a3b8;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+    .status {
+      text-align: center;
+      padding: 20px 8px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
   </style>
 </head>
 <body>
   <main class="card">
-    <div class="badge"><span class="dot"></span> idb+ls bridge</div>
-    <h1>Aetherflow Save Vault — Active &amp; Ready</h1>
-    <p>
-      This fixed-origin GitHub Pages vault securely stores your Aetherflow save
-      in browser IndexedDB + localStorage across sessions.
-    </p>
-    <div id="vault-status" class="box">Checking stored save...</div>
-    <div class="muted">
-      Origin allowlist: *.scf.usercontent.goog · jkcolab-hub.github.io · localhost
+    <div class="nav-tabs">
+      <button id="tabVaultBtn" class="nav-tab active" type="button">🗄 Vault Backup</button>
+      <button id="tabLbBtn" class="nav-tab" type="button">🏆 Live Leaderboard</button>
     </div>
+
+    <!-- TAB 1: EXISTING VAULT STATUS -->
+    <section id="viewVault" class="view active">
+      <div class="badge"><span class="dot"></span> idb+ls bridge</div>
+      <h1>Aetherflow Save Vault — Active &amp; Ready</h1>
+      <p class="desc">
+        This fixed-origin GitHub Pages vault securely stores your Aetherflow save in browser IndexedDB + localStorage across sessions.
+      </p>
+      <div id="vault-status" class="box">Checking stored save...</div>
+      <div class="muted">
+        Origin allowlist: *.scf.usercontent.goog · jkcolab-hub.github.io · localhost
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE SUPABASE LEADERBOARD -->
+    <section id="viewLb" class="view">
+      <div class="lb-wrap">
+        <div class="top-bar">
+          <input id="wName" class="name-input" maxlength="16" placeholder="Warden Name" />
+          <button id="saveNameBtn" class="btn btn-gold" type="button">Save &amp; Sync</button>
+          <button id="refreshBtn" class="btn" type="button" title="Refresh">↻</button>
+        </div>
+        <div id="filters" class="filters"></div>
+        <div id="meBar" class="me-bar">Loading global standing...</div>
+        <div class="row head">
+          <div class="rk">#</div>
+          <div>WARDEN</div>
+          <div class="num">AT / LV</div>
+          <div class="num">POWER</div>
+          <div class="zone">Z</div>
+        </div>
+        <div id="board" class="board">
+          <div class="status">Connecting to Aetherflow Rankings...</div>
+        </div>
+        <div class="pager">
+          <button id="prevBtn" class="btn" type="button">‹ Prev</button>
+          <span id="pageInfo">Page 1 / 1</span>
+          <button id="nextBtn" class="btn" type="button">Next ›</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script>
   (function () {
     'use strict';
 
+    // =========================================================================
+    // 1. SUPABASE & VAULT CONSTANTS
+    // =========================================================================
+    var SUPABASE_URL = 'https://yjfaxsodftlitvjyyfpa.supabase.co';
+    var SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_U5uWj3RYCoCR5XPq1J5Szg_nLCJvCD_';
+
     var DEFAULT_KEY = 'aetherflow_save_v1';
     var DB_NAME = 'aetherflow_vault_db';
     var STORE_NAME = 'kv';
     var STORAGE_TAG = 'idb+ls';
+
+    var KEY_ID = 'aetherflow_lb_player_id';
+    var KEY_NAME = 'aetherflow_lb_warden_name';
+    var KEY_LAST_SYNC = 'aetherflow_lb_last_sync';
+
     var ALLOWED_SCF_RE = /^https:\/\/[a-z0-9-]+\.scf\.usercontent\.goog$/i;
     var ALLOWED_LOCAL_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
     var ALLOWED_VAULT_ORIGIN = 'https://jkcolab-hub.github.io';
+
+    var VALID_CLASSES = [
+      'Aether Initiate',
+      'Galebow',
+      'Pyreweaver',
+      'Voltstriker',
+      'Aether Sovereign'
+    ];
 
     var dbPromise = null;
 
@@ -112,11 +366,12 @@
       );
     }
 
+    // =========================================================================
+    // 2. INDEXEDDB + LOCALSTORAGE SAVE BRIDGE (UNCHANGED CORE)
+    // =========================================================================
     function openDb() {
       if (dbPromise) return dbPromise;
-      if (typeof indexedDB === 'undefined') {
-        return Promise.resolve(null);
-      }
+      if (typeof indexedDB === 'undefined') return Promise.resolve(null);
       dbPromise = new Promise(function (resolve) {
         try {
           var req = indexedDB.open(DB_NAME, 1);
@@ -146,13 +401,9 @@
           try {
             var tx = db.transaction(STORE_NAME, 'readonly');
             var req = tx.objectStore(STORE_NAME).get(key);
-            req.onsuccess = function () {
-              resolve(req.result !== undefined ? req.result : null);
-            };
+            req.onsuccess = function () { resolve(req.result !== undefined ? req.result : null); };
             req.onerror = function () { resolve(null); };
-          } catch (e) {
-            resolve(null);
-          }
+          } catch (e) { resolve(null); }
         });
       });
     }
@@ -167,9 +418,7 @@
             tx.oncomplete = function () { resolve(true); };
             tx.onerror = function () { resolve(false); };
             tx.onabort = function () { resolve(false); };
-          } catch (e) {
-            resolve(false);
-          }
+          } catch (e) { resolve(false); }
         });
       });
     }
@@ -184,19 +433,13 @@
             tx.oncomplete = function () { resolve(true); };
             tx.onerror = function () { resolve(false); };
             tx.onabort = function () { resolve(false); };
-          } catch (e) {
-            resolve(false);
-          }
+          } catch (e) { resolve(false); }
         });
       });
     }
 
     function lsGet(key) {
-      try {
-        return window.localStorage ? window.localStorage.getItem(key) : null;
-      } catch (e) {
-        return null;
-      }
+      try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (e) { return null; }
     }
 
     function lsSet(key, val) {
@@ -204,25 +447,16 @@
         if (!window.localStorage) return false;
         window.localStorage.setItem(key, val);
         return true;
-      } catch (e) {
-        return false;
-      }
+      } catch (e) { return false; }
     }
 
     function lsDelete(key) {
-      try {
-        if (window.localStorage) window.localStorage.removeItem(key);
-        return true;
-      } catch (e) {
-        return false;
-      }
+      try { if (window.localStorage) window.localStorage.removeItem(key); return true; } catch (e) { return false; }
     }
 
     function loadValue(key) {
       return idbGet(key).then(function (idbVal) {
-        if (typeof idbVal === 'string' && idbVal.length > 0) {
-          return idbVal;
-        }
+        if (typeof idbVal === 'string' && idbVal.length > 0) return idbVal;
         var lsVal = lsGet(key);
         return typeof lsVal === 'string' && lsVal.length > 0 ? lsVal : null;
       });
@@ -231,9 +465,7 @@
     function saveValue(key, payload) {
       var str = typeof payload === 'string' ? payload : JSON.stringify(payload);
       var lsOk = lsSet(key, str);
-      return idbSet(key, str).then(function (idbOk) {
-        return idbOk || lsOk;
-      });
+      return idbSet(key, str).then(function (idbOk) { return idbOk || lsOk; });
     }
 
     function clearValue(key) {
@@ -243,9 +475,88 @@
 
     function replyTo(source, origin, data) {
       if (!source || typeof source.postMessage !== 'function') return;
+      try { source.postMessage(data, origin); } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. SAVE DECODER & STATS EXTRACTOR
+    // =========================================================================
+    function normalizeHeroClass(rawClass) {
+      var s = String(rawClass || '').toLowerCase().trim();
+      if (s.indexOf('gale') !== -1 || s.indexOf('bow') !== -1) return 'Galebow';
+      if (s.indexOf('pyre') !== -1 || s.indexOf('fire') !== -1 || s.indexOf('weaver') !== -1) return 'Pyreweaver';
+      if (s.indexOf('volt') !== -1 || s.indexOf('striker') !== -1 || s.indexOf('light') !== -1) return 'Voltstriker';
+      if (s.indexOf('sovereign') !== -1) return 'Aether Sovereign';
+      return 'Aether Initiate';
+    }
+
+    function extractHeroSummary(rawStr) {
+      if (!rawStr || typeof rawStr !== 'string') return null;
       try {
-        source.postMessage(data, origin);
-      } catch (e) {}
+        var parsed = JSON.parse(rawStr);
+        var data = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+        if (!data || typeof data !== 'object') return null;
+
+        var level = Math.max(1, Math.min(200, Math.floor(Number(data.heroLevel || data.level || 1))));
+        var at = Math.max(0, Math.min(50, Math.floor(Number(data.ascensionCount || data.ascensionTier || data.ascensions || 0))));
+        var heroClass = normalizeHeroClass(data.heroClass || data.selectedClass || data.classId || data.activeClass);
+
+        // Extract power if stored, or compute a faithful power score from level, ascension & gear
+        var rawPower = Number(
+          data.peakPower || data.playerPower || data.power || data.totalPower || data.combatPower || 0
+        );
+        if (!rawPower || !isFinite(rawPower) || rawPower < 1) {
+          var gearBonus = 0;
+          var eq = data.equipped || data.equipment || data.gear;
+          if (eq && typeof eq === 'object') {
+            Object.keys(eq).forEach(function (slot) {
+              var item = eq[slot];
+              if (item && typeof item === 'object') {
+                gearBonus += Number(item.power || item.score || (item.level || 1) * 18) || 0;
+              }
+            });
+          }
+          var enhBonus = 0;
+          if (data.slotEnhancements && typeof data.slotEnhancements === 'object') {
+            Object.keys(data.slotEnhancements).forEach(function (k) {
+              enhBonus += (Number(data.slotEnhancements[k]) || 0) * 35;
+            });
+          }
+          rawPower = Math.floor((level * 120 + gearBonus + enhBonus) * (1 + at * 0.65));
+        }
+        var power = Math.max(1, Math.min(25000000, Math.floor(rawPower)));
+
+        // Extract deepest zone
+        var zone = Number(data.deepestZone || data.highestZone || data.maxZone || data.unlockedZone || data.currentZone || 1);
+        if (Array.isArray(data.unlockedWaystones) && data.unlockedWaystones.length > 0) {
+          data.unlockedWaystones.forEach(function (w) {
+            var m = String(w).match(/z(\d)/i);
+            if (m) zone = Math.max(zone, Number(m[1]));
+          });
+        }
+        var deepestZone = Math.max(1, Math.min(5, Math.floor(zone || 1)));
+
+        var bestMassacre = Math.max(0, Math.min(9999, Math.floor(Number(
+          data.bestMassacre || data.highestMassacre || data.maxCombo || data.bestCombo || 0
+        ))));
+
+        var isDebugTainted = Boolean(
+          data.isDebugTainted || data.debugTainted || data.debugUsed || data.pureRun === false
+        );
+
+        return {
+          heroClass: heroClass,
+          ascensionTier: at,
+          level: level,
+          power: power,
+          deepestZone: deepestZone,
+          bestMassacre: bestMassacre,
+          isDebugTainted: isDebugTainted,
+          savedAt: data.savedAt || null
+        };
+      } catch (e) {
+        return null;
+      }
     }
 
     function refreshStatusUi() {
@@ -260,21 +571,111 @@
         }
         var kb = (raw.length / 1024).toFixed(1) + ' KB';
         var detail = 'Key: ' + DEFAULT_KEY + ' · Size: ' + kb;
-        try {
-          var parsed = JSON.parse(raw);
-          var data = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
-          if (data && typeof data.heroLevel === 'number') {
-            var at = typeof data.ascensionCount === 'number' ? data.ascensionCount : 0;
-            var ts = data.savedAt ? new Date(data.savedAt).toLocaleString() : 'Recorded';
-            detail = 'Hero Lv.' + data.heroLevel + ' · AT ' + at + ' · ' + kb + '<br/>Updated: ' + ts;
-          }
-        } catch (e) {}
-        el.innerHTML =
-          '<div class="ok">✓ Save Stored in Vault</div>' +
-          '<div>' + detail + '</div>';
+        var summary = extractHeroSummary(raw);
+        if (summary) {
+          var ts = summary.savedAt ? new Date(summary.savedAt).toLocaleString() : 'Recorded';
+          detail =
+            'Hero Lv.' + summary.level + ' · AT ' + summary.ascensionTier + ' · ' + kb +
+            '<br/>Class: ' + escapeHtml(summary.heroClass) + ' · Zone ' + summary.deepestZone +
+            '<br/>Updated: ' + ts;
+        }
+        el.innerHTML = '<div class="ok">✓ Save Stored in Vault</div><div>' + detail + '</div>';
       });
     }
 
+    // =========================================================================
+    // 4. SUPABASE LEADERBOARD ENGINE
+    // =========================================================================
+    function getOrCreatePlayerId() {
+      var id = lsGet(KEY_ID);
+      if (id && /^[a-zA-Z0-9_-]{16,64}$/.test(id)) return id;
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        id = window.crypto.randomUUID();
+      } else {
+        id = 'w_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      }
+      lsSet(KEY_ID, id);
+      return id;
+    }
+
+    function getOrCreateWardenName() {
+      var name = lsGet(KEY_NAME);
+      if (name && name.trim()) return name.trim().slice(0, 16);
+      name = 'Warden-' + Math.floor(1000 + Math.random() * 9000);
+      lsSet(KEY_NAME, name);
+      return name;
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtNum(n) {
+      var v = Number(n) || 0;
+      if (v >= 1e6) return (v / 1e6).toFixed(2).replace(/\.00$/, '') + 'M';
+      if (v >= 1e3) return (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+      return String(Math.floor(v));
+    }
+
+    function callSupabaseRpc(rpcName, payload) {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+      return fetch(SUPABASE_URL + '/rest/v1/rpc/' + rpcName, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_PUBLISHABLE_KEY
+        },
+        body: JSON.stringify(payload),
+        signal: ctrl ? ctrl.signal : undefined
+      })
+        .then(function (res) {
+          if (!res.ok) {
+            return res.text().catch(function () { return ''; }).then(function (txt) {
+              throw new Error('HTTP ' + res.status + ': ' + txt.slice(0, 90));
+            });
+          }
+          return res.json();
+        })
+        .finally(function () {
+          if (timer) clearTimeout(timer);
+        });
+    }
+
+    function syncSaveToLeaderboard(rawStr, force) {
+      var summary = extractHeroSummary(rawStr);
+      if (!summary || summary.isDebugTainted) {
+        return Promise.resolve({ skipped: true, tainted: Boolean(summary && summary.isDebugTainted) });
+      }
+      var now = Date.now();
+      var last = Number(lsGet(KEY_LAST_SYNC) || 0);
+      if (!force && now - last < 20000) {
+        return Promise.resolve({ throttled: true });
+      }
+
+      return callSupabaseRpc('submit_aetherflow_score', {
+        p_player_id: getOrCreatePlayerId(),
+        p_warden_name: getOrCreateWardenName(),
+        p_hero_class: summary.heroClass,
+        p_ascension_tier: summary.ascensionTier,
+        p_level: summary.level,
+        p_power: summary.power,
+        p_deepest_zone: summary.deepestZone,
+        p_best_massacre: summary.bestMassacre
+      }).then(function (res) {
+        lsSet(KEY_LAST_SYNC, String(Date.now()));
+        return res;
+      });
+    }
+
+    // =========================================================================
+    // 5. MESSAGE LISTENER (BRIDGES SAVES + AUTO-SYNCS LEADERBOARD)
+    // =========================================================================
     window.addEventListener('message', function (event) {
       if (!isAllowedOrigin(event.origin)) return;
       var msg = event.data;
@@ -286,63 +687,36 @@
       var orig = event.origin;
 
       if (msg.type === 'PING') {
-        replyTo(src, orig, {
-          type: 'PONG',
-          reqId: reqId,
-          ok: true,
-          storage: STORAGE_TAG
-        });
+        replyTo(src, orig, { type: 'PONG', reqId: reqId, ok: true, storage: STORAGE_TAG });
         return;
       }
 
       if (msg.type === 'LOAD') {
         loadValue(key)
           .then(function (payload) {
-            replyTo(src, orig, {
-              type: 'LOAD_RESULT',
-              reqId: reqId,
-              ok: true,
-              payload: payload
-            });
+            replyTo(src, orig, { type: 'LOAD_RESULT', reqId: reqId, ok: true, payload: payload });
           })
           .catch(function (err) {
-            replyTo(src, orig, {
-              type: 'LOAD_RESULT',
-              reqId: reqId,
-              ok: false,
-              payload: null,
-              error: String(err)
-            });
+            replyTo(src, orig, { type: 'LOAD_RESULT', reqId: reqId, ok: false, payload: null, error: String(err) });
           });
         return;
       }
 
       if (msg.type === 'SAVE') {
         if (msg.payload === undefined || msg.payload === null) {
-          replyTo(src, orig, {
-            type: 'SAVE_RESULT',
-            reqId: reqId,
-            ok: false,
-            error: 'Missing payload'
-          });
+          replyTo(src, orig, { type: 'SAVE_RESULT', reqId: reqId, ok: false, error: 'Missing payload' });
           return;
         }
-        saveValue(key, msg.payload)
+        var payloadStr = typeof msg.payload === 'string' ? msg.payload : JSON.stringify(msg.payload);
+        saveValue(key, payloadStr)
           .then(function (ok) {
             refreshStatusUi();
-            replyTo(src, orig, {
-              type: 'SAVE_RESULT',
-              reqId: reqId,
-              ok: ok
-            });
+            replyTo(src, orig, { type: 'SAVE_RESULT', reqId: reqId, ok: ok });
+            // Silently push latest progress to Supabase in the background
+            syncSaveToLeaderboard(payloadStr, false).catch(function () {});
           })
           .catch(function (err) {
-            replyTo(src, orig, {
-              type: 'SAVE_RESULT',
-              reqId: reqId,
-              ok: false,
-              error: String(err)
-            });
+            replyTo(src, orig, { type: 'SAVE_RESULT', reqId: reqId, ok: false, error: String(err) });
           });
         return;
       }
@@ -351,540 +725,182 @@
         clearValue(key)
           .then(function () {
             refreshStatusUi();
-            replyTo(src, orig, {
-              type: 'CLEAR_RESULT',
-              reqId: reqId,
-              ok: true
-            });
+            replyTo(src, orig, { type: 'CLEAR_RESULT', reqId: reqId, ok: true });
           })
           .catch(function (err) {
-            replyTo(src, orig, {
-              type: 'CLEAR_RESULT',
-              reqId: reqId,
-              ok: false,
-              error: String(err)
-            });
+            replyTo(src, orig, { type: 'CLEAR_RESULT', reqId: reqId, ok: false, error: String(err) });
           });
       }
     });
 
+    // =========================================================================
+    // 6. TABS & LEADERBOARD UI CONTROLLER
+    // =========================================================================
+    var tabVaultBtn = document.getElementById('tabVaultBtn');
+    var tabLbBtn = document.getElementById('tabLbBtn');
+    var viewVault = document.getElementById('viewVault');
+    var viewLb = document.getElementById('viewLb');
+
+    var wNameInput = document.getElementById('wName');
+    var saveNameBtn = document.getElementById('saveNameBtn');
+    var refreshBtn = document.getElementById('refreshBtn');
+    var filtersEl = document.getElementById('filters');
+    var meBarEl = document.getElementById('meBar');
+    var boardEl = document.getElementById('board');
+    var prevBtn = document.getElementById('prevBtn');
+    var nextBtn = document.getElementById('nextBtn');
+    var pageInfoEl = document.getElementById('pageInfo');
+
+    var activeClass = 'All';
+    var entries = [];
+    var myRank = null;
+    var page = 0;
+    var PAGE_SIZE = 7;
+    var lbLoadedOnce = false;
+
+    wNameInput.value = getOrCreateWardenName();
+
+    function switchTab(tab) {
+      if (tab === 'lb') {
+        tabVaultBtn.classList.remove('active');
+        tabLbBtn.classList.add('active');
+        viewVault.classList.remove('active');
+        viewLb.classList.add('active');
+        if (!lbLoadedOnce) {
+          lbLoadedOnce = true;
+          loadBoard(true);
+        }
+      } else {
+        tabLbBtn.classList.remove('active');
+        tabVaultBtn.classList.add('active');
+        viewLb.classList.remove('active');
+        viewVault.classList.add('active');
+        refreshStatusUi();
+      }
+    }
+
+    tabVaultBtn.onclick = function () { switchTab('vault'); };
+    tabLbBtn.onclick = function () { switchTab('lb'); };
+
+    function renderFilters() {
+      var list = ['All'].concat(VALID_CLASSES);
+      filtersEl.innerHTML = list.map(function (c) {
+        var label = c === 'Aether Initiate' ? 'Initiate' : c === 'Aether Sovereign' ? 'Sovereign' : c;
+        return '<button type="button" class="pill ' + (activeClass === c ? 'active' : '') + '" data-c="' + escapeHtml(c) + '">' + escapeHtml(label) + '</button>';
+      }).join('');
+
+      var pills = filtersEl.querySelectorAll('.pill');
+      for (var i = 0; i < pills.length; i++) {
+        (function (btn) {
+          btn.onclick = function () {
+            activeClass = btn.getAttribute('data-c') || 'All';
+            page = 0;
+            renderFilters();
+            loadBoard(false);
+          };
+        })(pills[i]);
+      }
+    }
+
+    function renderBoard(latestSummary) {
+      if (latestSummary && latestSummary.isDebugTainted) {
+        meBarEl.className = 'me-bar tainted';
+        meBarEl.innerHTML = '<span>⚠ Debug Save — Unranked</span><span>Start a clean save to rank</span>';
+      } else if (myRank) {
+        meBarEl.className = 'me-bar';
+        meBarEl.innerHTML =
+          '<span><strong>#' + myRank.rank + '</strong> of ' + myRank.totalPlayers + ' · ' + escapeHtml(myRank.wardenName) + '</span>' +
+          '<span class="pwr">AT' + myRank.ascensionTier + ' Lv.' + myRank.level + ' · ' + fmtNum(myRank.power) + '</span>';
+      } else {
+        meBarEl.className = 'me-bar';
+        meBarEl.innerHTML = '<span>Not ranked yet — tap Save &amp; Sync</span>';
+      }
+
+      if (!entries.length) {
+        boardEl.innerHTML = '<div class="status">No Wardens ranked yet in this bracket. Be the first!</div>';
+        pageInfoEl.textContent = 'Page 1 / 1';
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        return;
+      }
+
+      var totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
+      page = Math.max(0, Math.min(page, totalPages - 1));
+      var slice = entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+      boardEl.innerHTML = slice.map(function (e) {
+        var medal = e.rank === 1 ? '🥇' : e.rank === 2 ? '🥈' : e.rank === 3 ? '🥉' : '#' + e.rank;
+        var rkCls = e.rank <= 3 ? 'rk-' + e.rank : '';
+        return (
+          '<div class="row ' + (e.isMe ? 'me' : '') + '">' +
+            '<div class="rk ' + rkCls + '">' + medal + '</div>' +
+            '<div style="min-width:0">' +
+              '<div class="w-name">' + escapeHtml(e.wardenName) + '</div>' +
+              '<div class="w-cls">' + escapeHtml(e.heroClass) + '</div>' +
+            '</div>' +
+            '<div class="num">AT' + e.ascensionTier + ' · ' + e.level + '</div>' +
+            '<div class="num pwr">' + fmtNum(e.power) + '</div>' +
+            '<div class="zone">Z' + e.deepestZone + '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      pageInfoEl.textContent = 'Page ' + (page + 1) + ' / ' + totalPages;
+      prevBtn.disabled = page === 0;
+      nextBtn.disabled = page >= totalPages - 1;
+    }
+
+    function loadBoard(syncFirst) {
+      refreshBtn.disabled = true;
+      return loadValue(DEFAULT_KEY).then(function (rawStr) {
+        var latestSummary = extractHeroSummary(rawStr);
+        var syncStep = syncFirst && rawStr
+          ? syncSaveToLeaderboard(rawStr, true).catch(function () {})
+          : Promise.resolve();
+
+        return syncStep.then(function () {
+          return callSupabaseRpc('get_aetherflow_leaderboard', {
+            p_player_id: getOrCreatePlayerId(),
+            p_hero_class: activeClass === 'All' ? null : activeClass
+          });
+        }).then(function (data) {
+          entries = Array.isArray(data && data.entries) ? data.entries : [];
+          myRank = (data && data.myRank) || null;
+          renderBoard(latestSummary);
+        });
+      }).catch(function (err) {
+        boardEl.innerHTML = '<div class="status">Unable to reach rankings (' + escapeHtml(err && err.message ? err.message : 'Offline') + ').</div>';
+      }).finally(function () {
+        refreshBtn.disabled = false;
+      });
+    }
+
+    saveNameBtn.onclick = function () {
+      var clean = wNameInput.value.replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 16) || 'Warden';
+      wNameInput.value = clean;
+      lsSet(KEY_NAME, clean);
+      saveNameBtn.textContent = 'Syncing...';
+      saveNameBtn.disabled = true;
+      loadBoard(true).finally(function () {
+        saveNameBtn.textContent = 'Save & Sync';
+        saveNameBtn.disabled = false;
+      });
+    };
+
+    refreshBtn.onclick = function () { loadBoard(true); };
+    prevBtn.onclick = function () { page--; renderBoard(null); };
+    nextBtn.onclick = function () { page++; renderBoard(null); };
+
+    // Initialize
+    renderFilters();
     refreshStatusUi();
 
     if (window.parent && window.parent !== window) {
       try {
-        window.parent.postMessage(
-          { type: 'VAULT_READY', storage: STORAGE_TAG },
-          '*'
-        );
+        window.parent.postMessage({ type: 'VAULT_READY', storage: STORAGE_TAG }, '*');
       } catch (e) {}
     }
   })();
   </script>
-  <script>
-(() => {
-  const SUPABASE_URL = 'https://yjfaxsodftlitvjyyfpa.supabase'; // e.g. 'https://xxxx.supabase.co' (no trailing slash)
-  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_U5uWj3RYCoCR5XPq1J5Szg_nLCJvCD_'; // 'sb_publishable_...'
-
-  function isAllowedOrigin(origin) {
-    if (!origin) return false;
-    return (
-      /^https:\/\/[a-z0-9-]+\.scf\.usercontent\.goog$/.test(origin) ||
-      /^https:\/\/([a-z0-9-]+\.)?playground\.google$/.test(origin) ||
-      /^https:\/\/[a-z0-9-]+\.github\.io$/.test(origin) ||
-      /^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(origin) ||
-      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
-    );
-  }
-
-  async function callSupabaseRpc(rpcName, bodyObj) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${rpcName}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_PUBLISHABLE_KEY,
-        },
-        body: JSON.stringify(bodyObj),
-        signal: controller.signal,
-      });
-      if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-        throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
-      }
-      return await res.json();
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  window.addEventListener('message', async (event) => {
-    const msg = event.data;
-    if (!msg || typeof msg !== 'object') return;
-    if (msg.type !== 'VAULT_WRITE_HALL' && msg.type !== 'VAULT_READ_HALL') return;
-    if (!isAllowedOrigin(event.origin)) return;
-
-    const reply = (payload) => {
-      if (event.source && typeof event.source.postMessage === 'function') {
-        event.source.postMessage(payload, event.origin);
-      }
-    };
-
-    const requestId = msg.requestId || '';
-
-    if (!SUPABASE_URL || SUPABASE_URL.includes('PASTE_')) {
-      reply({ type: `${msg.type}_RESULT`, requestId, ok: false, error: 'Vault archive not configured' });
-      return;
-    }
-
-    if (msg.type === 'VAULT_WRITE_HALL') {
-      const d = msg.payload || {};
-      try {
-        const result = await callSupabaseRpc('submit_aetherflow_score', {
-          p_player_id: String(d.profileId || ''),
-          p_warden_name: String(d.callsign || 'Warden'),
-          p_hero_class: String(d.heroClass || 'Aether Initiate'),
-          p_ascension_tier: Math.floor(Number(d.ascensionTier) || 0),
-          p_level: Math.floor(Number(d.level) || 1),
-          p_power: Math.floor(Number(d.power) || 1),
-          p_deepest_zone: Math.floor(Number(d.deepestZone) || 1),
-          p_best_massacre: Math.floor(Number(d.bestMassacre) || 0),
-        });
-        reply({
-          type: 'VAULT_WRITE_HALL_RESULT',
-          requestId,
-          ok: true,
-          throttled: Boolean(result && result.throttled),
-          updatedAt: (result && result.updatedAt) || Date.now(),
-        });
-      } catch (err) {
-        reply({
-          type: 'VAULT_WRITE_HALL_RESULT',
-          requestId,
-          ok: false,
-          error: err && err.message ? err.message : 'Write failed',
-        });
-      }
-      return;
-    }
-
-    if (msg.type === 'VAULT_READ_HALL') {
-      const d = msg.payload || {};
-      try {
-        const result = await callSupabaseRpc('get_aetherflow_leaderboard', {
-          p_player_id: d.profileId ? String(d.profileId) : null,
-          p_hero_class: d.heroClass && d.heroClass !== 'All' ? String(d.heroClass) : null,
-        });
-
-        const entries = Array.isArray(result && result.entries)
-          ? result.entries.map((e) => ({
-              position: e.rank,
-              callsign: e.wardenName,
-              heroClass: e.heroClass,
-              ascensionTier: e.ascensionTier,
-              level: e.level,
-              power: e.power,
-              deepestZone: e.deepestZone,
-              bestMassacre: e.bestMassacre,
-              updatedAt: e.updatedAt,
-              isCurrent: Boolean(e.isMe),
-            }))
-          : [];
-
-        const m = result && result.myRank ? result.myRank : null;
-        const summary = m
-          ? {
-              position: m.rank,
-              totalCount: m.totalPlayers,
-              callsign: m.wardenName,
-              heroClass: m.heroClass,
-              ascensionTier: m.ascensionTier,
-              level: m.level,
-              power: m.power,
-              deepestZone: m.deepestZone,
-              bestMassacre: m.bestMassacre,
-            }
-          : null;
-
-        reply({
-          type: 'VAULT_READ_HALL_RESULT',
-          requestId,
-          ok: true,
-          entries,
-          summary,
-          timestamp: (result && result.serverTime) || Date.now(),
-        });
-      } catch (err) {
-        reply({
-          type: 'VAULT_READ_HALL_RESULT',
-          requestId,
-          ok: false,
-          error: err && err.message ? err.message : 'Read failed',
-        });
-      }
-    }
-  });
-})();
-</script>
-<script>
-(() => {
-  const SUPABASE_URL = 'https://yjfaxsodftlitvjyyfpa.supabase'; // e.g. 'https://xxxx.supabase.co' (no trailing slash)
-  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_U5uWj3RYCoCR5XPq1J5Szg_nLCJvCD_'; // 'sb_publishable_...'
-
-  const KEY_ID = 'aetherflow_lb_player_id';
-  const KEY_NAME = 'aetherflow_lb_warden_name';
-  const KEY_META = 'aetherflow_lb_latest_meta';
-  const KEY_LAST_SYNC = 'aetherflow_lb_last_sync';
-
-  function isAllowedOrigin(origin) {
-    if (!origin) return false;
-    return (
-      /^https:\/\/[a-z0-9-]+\.scf\.usercontent\.goog$/.test(origin) ||
-      /^https:\/\/([a-z0-9-]+\.)?playground\.google$/.test(origin) ||
-      /^https:\/\/[a-z0-9-]+\.github\.io$/.test(origin) ||
-      /^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(origin) ||
-      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
-    );
-  }
-
-  function getOrCreatePlayerId() {
-    let id = localStorage.getItem(KEY_ID);
-    if (id && /^[a-zA-Z0-9_-]{16,64}$/.test(id)) return id;
-    if (crypto && typeof crypto.randomUUID === 'function') {
-      id = crypto.randomUUID();
-    } else {
-      const bytes = new Uint8Array(16);
-      crypto.getRandomValues(bytes);
-      id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-    }
-    localStorage.setItem(KEY_ID, id);
-    return id;
-  }
-
-  function getOrCreateWardenName() {
-    let name = localStorage.getItem(KEY_NAME);
-    if (name && name.trim()) return name.trim().slice(0, 16);
-    const num = Math.floor(1000 + Math.random() * 9000);
-    name = `Warden-${num}`;
-    localStorage.setItem(KEY_NAME, name);
-    return name;
-  }
-
-  function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function fmtNum(n) {
-    const v = Number(n) || 0;
-    if (v >= 1e6) return (v / 1e6).toFixed(2).replace(/\.00$/, '') + 'M';
-    if (v >= 1e3) return (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
-    return String(Math.floor(v));
-  }
-
-  async function callRpc(rpcName, payload) {
-    if (!SUPABASE_URL || SUPABASE_URL.includes('PASTE_')) {
-      throw new Error('Supabase URL not configured in Vault');
-    }
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 6000);
-    try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${rpcName}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_PUBLISHABLE_KEY,
-        },
-        body: JSON.stringify(payload),
-        signal: ctrl.signal,
-      });
-      if (!res.ok) {
-        const txt = await res.text().catch(() => '');
-        throw new Error(`HTTP ${res.status}: ${txt.slice(0, 100)}`);
-      }
-      return await res.json();
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  async function syncMetaToSupabase(meta, force = false) {
-    if (!meta || meta.pureRun === false) return { skipped: true };
-    const now = Date.now();
-    const last = Number(localStorage.getItem(KEY_LAST_SYNC) || 0);
-    if (!force && now - last < 20000) return { throttled: true };
-
-    const playerId = getOrCreatePlayerId();
-    const wardenName = getOrCreateWardenName();
-
-    const res = await callRpc('submit_aetherflow_score', {
-      p_player_id: playerId,
-      p_warden_name: wardenName,
-      p_hero_class: String(meta.heroClass || 'Aether Initiate'),
-      p_ascension_tier: Math.max(0, Math.floor(Number(meta.ascensionTier) || 0)),
-      p_level: Math.max(1, Math.floor(Number(meta.level) || 1)),
-      p_power: Math.max(1, Math.floor(Number(meta.power) || 1)),
-      p_deepest_zone: Math.min(5, Math.max(1, Math.floor(Number(meta.deepestZone) || 1))),
-      p_best_massacre: Math.max(0, Math.floor(Number(meta.bestMassacre) || 0)),
-    });
-    localStorage.setItem(KEY_LAST_SYNC, String(Date.now()));
-    return res;
-  }
-
-  // 1) Background listener (runs in both hidden Vault and panel mode)
-  window.addEventListener('message', (event) => {
-    if (!isAllowedOrigin(event.origin)) return;
-    const msg = event.data;
-    if (!msg || typeof msg !== 'object') return;
-
-    const meta =
-      msg.type === 'VAULT_UPDATE_META'
-        ? msg.meta
-        : msg.backupMeta || (msg.payload && msg.payload.backupMeta);
-
-    if (meta && typeof meta === 'object') {
-      localStorage.setItem(KEY_META, JSON.stringify({ ...meta, savedAt: Date.now() }));
-      syncMetaToSupabase(meta, Boolean(msg.force)).catch(() => {});
-    }
-  });
-
-  // 2) Visible Panel Mode (?panel=1) — renders Aetherflow Live Leaderboard UI
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('panel') !== '1') return;
-
-  const CLASSES = [
-    'All',
-    'Aether Initiate',
-    'Galebow',
-    'Pyreweaver',
-    'Voltstriker',
-    'Aether Sovereign',
-  ];
-
-  const style = document.createElement('style');
-  style.textContent = `
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #090e1a; color: #e2e8f0; }
-    .wrap { display: flex; flex-direction: column; height: 100%; padding: 8px; gap: 7px; }
-    .top { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
-    .name-input {
-      flex: 1; min-width: 0; background: #111827; border: 1px solid #334155; color: #f8fafc;
-      border-radius: 6px; padding: 5px 8px; font-size: 12px; outline: none;
-    }
-    .name-input:focus { border-color: #f5c542; }
-    .btn {
-      background: #1e293b; border: 1px solid #475569; color: #f8fafc; border-radius: 6px;
-      padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
-    }
-    .btn-gold { background: linear-gradient(180deg,#f5c542,#ca8a04); border-color: #fde047; color: #0f172a; }
-    .btn:disabled { opacity: 0.45; cursor: default; }
-    .filters { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-    .filters::-webkit-scrollbar { display: none; }
-    .pill {
-      flex: 0 0 auto; background: #111827; border: 1px solid #263248; color: #94a3b8;
-      border-radius: 999px; padding: 3px 8px; font-size: 10px; font-weight: 600; cursor: pointer;
-    }
-    .pill.active { background: #1e3a5f; border-color: #38bdf8; color: #e0f2fe; }
-    .me-bar {
-      background: linear-gradient(90deg, rgba(245,197,66,0.14), rgba(56,189,248,0.12));
-      border: 1px solid rgba(245,197,66,0.45); border-radius: 8px; padding: 6px 9px;
-      font-size: 11px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
-    }
-    .me-bar.tainted { border-color: rgba(245,158,11,0.5); background: rgba(120,53,15,0.28); color: #fcd34d; }
-    .board { flex: 1; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
-    .row {
-      display: grid; grid-template-columns: 34px 1fr 64px 58px 34px; align-items: center;
-      gap: 4px; padding: 5px 7px; border-radius: 6px; background: #101828;
-      border: 1px solid #1e293b; font-size: 11px;
-    }
-    .row.head { background: transparent; border: none; color: #64748b; font-size: 10px; font-weight: 700; padding: 2px 7px; }
-    .row.me { border-color: #38bdf8; background: rgba(14,116,144,0.25); }
-    .rk { font-weight: 800; text-align: center; }
-    .rk-1 { color: #facc15; } .rk-2 { color: #e2e8f0; } .rk-3 { color: #fb923c; }
-    .w-name { font-weight: 700; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .w-cls { font-size: 9px; color: #94a3b8; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .pwr { color: #f5c542; font-weight: 700; }
-    .zone { text-align: center; color: #38bdf8; font-weight: 700; }
-    .pager { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #94a3b8; }
-    .status { text-align: center; padding: 24px 8px; color: #94a3b8; font-size: 12px; }
-  `;
-  document.head.appendChild(style);
-
-  document.body.innerHTML = `
-    <div class="wrap">
-      <div class="top">
-        <input id="wName" class="name-input" maxlength="16" placeholder="Warden Name" />
-        <button id="saveNameBtn" class="btn btn-gold">Save & Sync</button>
-        <button id="refreshBtn" class="btn" title="Refresh">↻</button>
-      </div>
-      <div id="filters" class="filters"></div>
-      <div id="meBar" class="me-bar">Loading global standing...</div>
-      <div class="row head">
-        <div class="rk">#</div>
-        <div>WARDEN</div>
-        <div class="num">AT / LV</div>
-        <div class="num">POWER</div>
-        <div class="zone">Z</div>
-      </div>
-      <div id="board" class="board"><div class="status">Connecting to Aetherflow Rankings...</div></div>
-      <div class="pager">
-        <button id="prevBtn" class="btn">‹ Prev</button>
-        <span id="pageInfo">Page 1 / 1</span>
-        <button id="nextBtn" class="btn">Next ›</button>
-      </div>
-    </div>
-  `;
-
-  const wNameInput = document.getElementById('wName');
-  const saveNameBtn = document.getElementById('saveNameBtn');
-  const refreshBtn = document.getElementById('refreshBtn');
-  const filtersEl = document.getElementById('filters');
-  const meBarEl = document.getElementById('meBar');
-  const boardEl = document.getElementById('board');
-  const prevBtn = document.getElementById('prevBtn');
-  const nextBtn = document.getElementById('nextBtn');
-  const pageInfoEl = document.getElementById('pageInfo');
-
-  let activeClass = 'All';
-  let entries = [];
-  let myRank = null;
-  let page = 0;
-  const PAGE_SIZE = 7;
-
-  wNameInput.value = getOrCreateWardenName();
-
-  function renderFilters() {
-    filtersEl.innerHTML = CLASSES.map((c) => {
-      const label = c === 'Aether Initiate' ? 'Initiate' : c === 'Aether Sovereign' ? 'Sovereign' : c;
-      return `<button class="pill ${activeClass === c ? 'active' : ''}" data-c="${escapeHtml(c)}">${escapeHtml(label)}</button>`;
-    }).join('');
-    filtersEl.querySelectorAll('.pill').forEach((btn) => {
-      btn.onclick = () => {
-        activeClass = btn.getAttribute('data-c') || 'All';
-        page = 0;
-        renderFilters();
-        loadBoard(false);
-      };
-    });
-  }
-
-  function renderBoard() {
-    let latestMeta = null;
-    try { latestMeta = JSON.parse(localStorage.getItem(KEY_META) || 'null'); } catch {}
-
-    if (latestMeta && latestMeta.pureRun === false) {
-      meBarEl.className = 'me-bar tainted';
-      meBarEl.innerHTML = `<span>⚠ Debug Save — Unranked</span><span>Start a Pure Run to compete</span>`;
-    } else if (myRank) {
-      meBarEl.className = 'me-bar';
-      meBarEl.innerHTML = `
-        <span><strong>#${myRank.rank}</strong> of ${myRank.totalPlayers} • ${escapeHtml(myRank.wardenName)}</span>
-        <span class="pwr">AT${myRank.ascensionTier} Lv.${myRank.level} • ${fmtNum(myRank.power)}</span>
-      `;
-    } else {
-      meBarEl.className = 'me-bar';
-      meBarEl.innerHTML = `<span>Not yet ranked — play & tap Save & Sync</span>`;
-    }
-
-    if (!entries.length) {
-      boardEl.innerHTML = `<div class="status">No Wardens ranked yet in this bracket. Be the first!</div>`;
-      pageInfoEl.textContent = 'Page 1 / 1';
-      prevBtn.disabled = true;
-      nextBtn.disabled = true;
-      return;
-    }
-
-    const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
-    page = Math.max(0, Math.min(page, totalPages - 1));
-    const slice = entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-
-    boardEl.innerHTML = slice.map((e) => {
-      const medal = e.rank === 1 ? '🥇' : e.rank === 2 ? '🥈' : e.rank === 3 ? '🥉' : `#${e.rank}`;
-      const rkCls = e.rank <= 3 ? `rk-${e.rank}` : '';
-      return `
-        <div class="row ${e.isMe ? 'me' : ''}">
-          <div class="rk ${rkCls}">${medal}</div>
-          <div style="min-width:0">
-            <div class="w-name">${escapeHtml(e.wardenName)}</div>
-            <div class="w-cls">${escapeHtml(e.heroClass)}</div>
-          </div>
-          <div class="num">AT${e.ascensionTier} · ${e.level}</div>
-          <div class="num pwr">${fmtNum(e.power)}</div>
-          <div class="zone">Z${e.deepestZone}</div>
-        </div>
-      `;
-    }).join('');
-
-    pageInfoEl.textContent = `Page ${page + 1} / ${totalPages}`;
-    prevBtn.disabled = page === 0;
-    nextBtn.disabled = page >= totalPages - 1;
-  }
-
-  async function loadBoard(syncFirst = false) {
-    refreshBtn.disabled = true;
-    try {
-      if (syncFirst) {
-        let meta = null;
-        try { meta = JSON.parse(localStorage.getItem(KEY_META) || 'null'); } catch {}
-        if (meta && meta.pureRun !== false) {
-          await syncMetaToSupabase(meta, true).catch(() => {});
-        }
-      }
-      const data = await callRpc('get_aetherflow_leaderboard', {
-        p_player_id: getOrCreatePlayerId(),
-        p_hero_class: activeClass === 'All' ? null : activeClass,
-      });
-      entries = Array.isArray(data && data.entries) ? data.entries : [];
-      myRank = (data && data.myRank) || null;
-      renderBoard();
-    } catch (err) {
-      boardEl.innerHTML = `<div class="status">Offline or unable to reach rankings (${escapeHtml(err.message)}).</div>`;
-    } finally {
-      refreshBtn.disabled = false;
-    }
-  }
-
-  saveNameBtn.onclick = async () => {
-    const clean = wNameInput.value.replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 16) || 'Warden';
-    wNameInput.value = clean;
-    localStorage.setItem(KEY_NAME, clean);
-    saveNameBtn.textContent = 'Syncing...';
-    saveNameBtn.disabled = true;
-    try {
-      await loadBoard(true);
-    } finally {
-      saveNameBtn.textContent = 'Save & Sync';
-      saveNameBtn.disabled = false;
-    }
-  };
-
-  refreshBtn.onclick = () => loadBoard(true);
-  prevBtn.onclick = () => { page--; renderBoard(); };
-  nextBtn.onclick = () => { page++; renderBoard(); };
-
-  renderFilters();
-  loadBoard(true);
-})();
-</script>
-  <script>
-window.addEventListener('message', (e) => {
-  if (e.data && typeof e.data === 'object') {
-    console.log('[Vault Incoming Keys]', e.data.type, Object.keys(e.data));
-    // If payload is a JSON string, preview top-level save keys:
-    const raw = e.data.payload || e.data.save || e.data.data;
-    if (typeof raw === 'string' && raw.trim().startsWith('{')) {
-      try { console.log('[Save JSON Keys]', Object.keys(JSON.parse(raw))); } catch {}
-    }
-  }
-});
-</script>
-
-
 </body>
 </html>
