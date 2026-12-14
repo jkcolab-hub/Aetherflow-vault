@@ -872,6 +872,19 @@
   loadBoard(true);
 })();
 </script>
+  <script>
+window.addEventListener('message', (e) => {
+  if (e.data && typeof e.data === 'object') {
+    console.log('[Vault Incoming Keys]', e.data.type, Object.keys(e.data));
+    // If payload is a JSON string, preview top-level save keys:
+    const raw = e.data.payload || e.data.save || e.data.data;
+    if (typeof raw === 'string' && raw.trim().startsWith('{')) {
+      try { console.log('[Save JSON Keys]', Object.keys(JSON.parse(raw))); } catch {}
+    }
+  }
+});
+</script>
+
 
 </body>
 </html>
