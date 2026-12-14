@@ -527,6 +527,351 @@
   });
 })();
 </script>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://yjfaxsodftlitvjyyfpa.supabase'; // e.g. 'https://xxxx.supabase.co' (no trailing slash)
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_U5uWj3RYCoCR5XPq1J5Szg_nLCJvCD_'; // 'sb_publishable_...'
+
+  const KEY_ID = 'aetherflow_lb_player_id';
+  const KEY_NAME = 'aetherflow_lb_warden_name';
+  const KEY_META = 'aetherflow_lb_latest_meta';
+  const KEY_LAST_SYNC = 'aetherflow_lb_last_sync';
+
+  function isAllowedOrigin(origin) {
+    if (!origin) return false;
+    return (
+      /^https:\/\/[a-z0-9-]+\.scf\.usercontent\.goog$/.test(origin) ||
+      /^https:\/\/([a-z0-9-]+\.)?playground\.google$/.test(origin) ||
+      /^https:\/\/[a-z0-9-]+\.github\.io$/.test(origin) ||
+      /^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(origin) ||
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+    );
+  }
+
+  function getOrCreatePlayerId() {
+    let id = localStorage.getItem(KEY_ID);
+    if (id && /^[a-zA-Z0-9_-]{16,64}$/.test(id)) return id;
+    if (crypto && typeof crypto.randomUUID === 'function') {
+      id = crypto.randomUUID();
+    } else {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    localStorage.setItem(KEY_ID, id);
+    return id;
+  }
+
+  function getOrCreateWardenName() {
+    let name = localStorage.getItem(KEY_NAME);
+    if (name && name.trim()) return name.trim().slice(0, 16);
+    const num = Math.floor(1000 + Math.random() * 9000);
+    name = `Warden-${num}`;
+    localStorage.setItem(KEY_NAME, name);
+    return name;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fmtNum(n) {
+    const v = Number(n) || 0;
+    if (v >= 1e6) return (v / 1e6).toFixed(2).replace(/\.00$/, '') + 'M';
+    if (v >= 1e3) return (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+    return String(Math.floor(v));
+  }
+
+  async function callRpc(rpcName, payload) {
+    if (!SUPABASE_URL || SUPABASE_URL.includes('PASTE_')) {
+      throw new Error('Supabase URL not configured in Vault');
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${rpcName}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify(payload),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status}: ${txt.slice(0, 100)}`);
+      }
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function syncMetaToSupabase(meta, force = false) {
+    if (!meta || meta.pureRun === false) return { skipped: true };
+    const now = Date.now();
+    const last = Number(localStorage.getItem(KEY_LAST_SYNC) || 0);
+    if (!force && now - last < 20000) return { throttled: true };
+
+    const playerId = getOrCreatePlayerId();
+    const wardenName = getOrCreateWardenName();
+
+    const res = await callRpc('submit_aetherflow_score', {
+      p_player_id: playerId,
+      p_warden_name: wardenName,
+      p_hero_class: String(meta.heroClass || 'Aether Initiate'),
+      p_ascension_tier: Math.max(0, Math.floor(Number(meta.ascensionTier) || 0)),
+      p_level: Math.max(1, Math.floor(Number(meta.level) || 1)),
+      p_power: Math.max(1, Math.floor(Number(meta.power) || 1)),
+      p_deepest_zone: Math.min(5, Math.max(1, Math.floor(Number(meta.deepestZone) || 1))),
+      p_best_massacre: Math.max(0, Math.floor(Number(meta.bestMassacre) || 0)),
+    });
+    localStorage.setItem(KEY_LAST_SYNC, String(Date.now()));
+    return res;
+  }
+
+  // 1) Background listener (runs in both hidden Vault and panel mode)
+  window.addEventListener('message', (event) => {
+    if (!isAllowedOrigin(event.origin)) return;
+    const msg = event.data;
+    if (!msg || typeof msg !== 'object') return;
+
+    const meta =
+      msg.type === 'VAULT_UPDATE_META'
+        ? msg.meta
+        : msg.backupMeta || (msg.payload && msg.payload.backupMeta);
+
+    if (meta && typeof meta === 'object') {
+      localStorage.setItem(KEY_META, JSON.stringify({ ...meta, savedAt: Date.now() }));
+      syncMetaToSupabase(meta, Boolean(msg.force)).catch(() => {});
+    }
+  });
+
+  // 2) Visible Panel Mode (?panel=1) — renders Aetherflow Live Leaderboard UI
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('panel') !== '1') return;
+
+  const CLASSES = [
+    'All',
+    'Aether Initiate',
+    'Galebow',
+    'Pyreweaver',
+    'Voltstriker',
+    'Aether Sovereign',
+  ];
+
+  const style = document.createElement('style');
+  style.textContent = `
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #090e1a; color: #e2e8f0; }
+    .wrap { display: flex; flex-direction: column; height: 100%; padding: 8px; gap: 7px; }
+    .top { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
+    .name-input {
+      flex: 1; min-width: 0; background: #111827; border: 1px solid #334155; color: #f8fafc;
+      border-radius: 6px; padding: 5px 8px; font-size: 12px; outline: none;
+    }
+    .name-input:focus { border-color: #f5c542; }
+    .btn {
+      background: #1e293b; border: 1px solid #475569; color: #f8fafc; border-radius: 6px;
+      padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-gold { background: linear-gradient(180deg,#f5c542,#ca8a04); border-color: #fde047; color: #0f172a; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .filters { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .pill {
+      flex: 0 0 auto; background: #111827; border: 1px solid #263248; color: #94a3b8;
+      border-radius: 999px; padding: 3px 8px; font-size: 10px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: #1e3a5f; border-color: #38bdf8; color: #e0f2fe; }
+    .me-bar {
+      background: linear-gradient(90deg, rgba(245,197,66,0.14), rgba(56,189,248,0.12));
+      border: 1px solid rgba(245,197,66,0.45); border-radius: 8px; padding: 6px 9px;
+      font-size: 11px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .me-bar.tainted { border-color: rgba(245,158,11,0.5); background: rgba(120,53,15,0.28); color: #fcd34d; }
+    .board { flex: 1; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+    .row {
+      display: grid; grid-template-columns: 34px 1fr 64px 58px 34px; align-items: center;
+      gap: 4px; padding: 5px 7px; border-radius: 6px; background: #101828;
+      border: 1px solid #1e293b; font-size: 11px;
+    }
+    .row.head { background: transparent; border: none; color: #64748b; font-size: 10px; font-weight: 700; padding: 2px 7px; }
+    .row.me { border-color: #38bdf8; background: rgba(14,116,144,0.25); }
+    .rk { font-weight: 800; text-align: center; }
+    .rk-1 { color: #facc15; } .rk-2 { color: #e2e8f0; } .rk-3 { color: #fb923c; }
+    .w-name { font-weight: 700; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .w-cls { font-size: 9px; color: #94a3b8; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pwr { color: #f5c542; font-weight: 700; }
+    .zone { text-align: center; color: #38bdf8; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #94a3b8; }
+    .status { text-align: center; padding: 24px 8px; color: #94a3b8; font-size: 12px; }
+  `;
+  document.head.appendChild(style);
+
+  document.body.innerHTML = `
+    <div class="wrap">
+      <div class="top">
+        <input id="wName" class="name-input" maxlength="16" placeholder="Warden Name" />
+        <button id="saveNameBtn" class="btn btn-gold">Save & Sync</button>
+        <button id="refreshBtn" class="btn" title="Refresh">↻</button>
+      </div>
+      <div id="filters" class="filters"></div>
+      <div id="meBar" class="me-bar">Loading global standing...</div>
+      <div class="row head">
+        <div class="rk">#</div>
+        <div>WARDEN</div>
+        <div class="num">AT / LV</div>
+        <div class="num">POWER</div>
+        <div class="zone">Z</div>
+      </div>
+      <div id="board" class="board"><div class="status">Connecting to Aetherflow Rankings...</div></div>
+      <div class="pager">
+        <button id="prevBtn" class="btn">‹ Prev</button>
+        <span id="pageInfo">Page 1 / 1</span>
+        <button id="nextBtn" class="btn">Next ›</button>
+      </div>
+    </div>
+  `;
+
+  const wNameInput = document.getElementById('wName');
+  const saveNameBtn = document.getElementById('saveNameBtn');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const filtersEl = document.getElementById('filters');
+  const meBarEl = document.getElementById('meBar');
+  const boardEl = document.getElementById('board');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const pageInfoEl = document.getElementById('pageInfo');
+
+  let activeClass = 'All';
+  let entries = [];
+  let myRank = null;
+  let page = 0;
+  const PAGE_SIZE = 7;
+
+  wNameInput.value = getOrCreateWardenName();
+
+  function renderFilters() {
+    filtersEl.innerHTML = CLASSES.map((c) => {
+      const label = c === 'Aether Initiate' ? 'Initiate' : c === 'Aether Sovereign' ? 'Sovereign' : c;
+      return `<button class="pill ${activeClass === c ? 'active' : ''}" data-c="${escapeHtml(c)}">${escapeHtml(label)}</button>`;
+    }).join('');
+    filtersEl.querySelectorAll('.pill').forEach((btn) => {
+      btn.onclick = () => {
+        activeClass = btn.getAttribute('data-c') || 'All';
+        page = 0;
+        renderFilters();
+        loadBoard(false);
+      };
+    });
+  }
+
+  function renderBoard() {
+    let latestMeta = null;
+    try { latestMeta = JSON.parse(localStorage.getItem(KEY_META) || 'null'); } catch {}
+
+    if (latestMeta && latestMeta.pureRun === false) {
+      meBarEl.className = 'me-bar tainted';
+      meBarEl.innerHTML = `<span>⚠ Debug Save — Unranked</span><span>Start a Pure Run to compete</span>`;
+    } else if (myRank) {
+      meBarEl.className = 'me-bar';
+      meBarEl.innerHTML = `
+        <span><strong>#${myRank.rank}</strong> of ${myRank.totalPlayers} • ${escapeHtml(myRank.wardenName)}</span>
+        <span class="pwr">AT${myRank.ascensionTier} Lv.${myRank.level} • ${fmtNum(myRank.power)}</span>
+      `;
+    } else {
+      meBarEl.className = 'me-bar';
+      meBarEl.innerHTML = `<span>Not yet ranked — play & tap Save & Sync</span>`;
+    }
+
+    if (!entries.length) {
+      boardEl.innerHTML = `<div class="status">No Wardens ranked yet in this bracket. Be the first!</div>`;
+      pageInfoEl.textContent = 'Page 1 / 1';
+      prevBtn.disabled = true;
+      nextBtn.disabled = true;
+      return;
+    }
+
+    const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
+    page = Math.max(0, Math.min(page, totalPages - 1));
+    const slice = entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+    boardEl.innerHTML = slice.map((e) => {
+      const medal = e.rank === 1 ? '🥇' : e.rank === 2 ? '🥈' : e.rank === 3 ? '🥉' : `#${e.rank}`;
+      const rkCls = e.rank <= 3 ? `rk-${e.rank}` : '';
+      return `
+        <div class="row ${e.isMe ? 'me' : ''}">
+          <div class="rk ${rkCls}">${medal}</div>
+          <div style="min-width:0">
+            <div class="w-name">${escapeHtml(e.wardenName)}</div>
+            <div class="w-cls">${escapeHtml(e.heroClass)}</div>
+          </div>
+          <div class="num">AT${e.ascensionTier} · ${e.level}</div>
+          <div class="num pwr">${fmtNum(e.power)}</div>
+          <div class="zone">Z${e.deepestZone}</div>
+        </div>
+      `;
+    }).join('');
+
+    pageInfoEl.textContent = `Page ${page + 1} / ${totalPages}`;
+    prevBtn.disabled = page === 0;
+    nextBtn.disabled = page >= totalPages - 1;
+  }
+
+  async function loadBoard(syncFirst = false) {
+    refreshBtn.disabled = true;
+    try {
+      if (syncFirst) {
+        let meta = null;
+        try { meta = JSON.parse(localStorage.getItem(KEY_META) || 'null'); } catch {}
+        if (meta && meta.pureRun !== false) {
+          await syncMetaToSupabase(meta, true).catch(() => {});
+        }
+      }
+      const data = await callRpc('get_aetherflow_leaderboard', {
+        p_player_id: getOrCreatePlayerId(),
+        p_hero_class: activeClass === 'All' ? null : activeClass,
+      });
+      entries = Array.isArray(data && data.entries) ? data.entries : [];
+      myRank = (data && data.myRank) || null;
+      renderBoard();
+    } catch (err) {
+      boardEl.innerHTML = `<div class="status">Offline or unable to reach rankings (${escapeHtml(err.message)}).</div>`;
+    } finally {
+      refreshBtn.disabled = false;
+    }
+  }
+
+  saveNameBtn.onclick = async () => {
+    const clean = wNameInput.value.replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 16) || 'Warden';
+    wNameInput.value = clean;
+    localStorage.setItem(KEY_NAME, clean);
+    saveNameBtn.textContent = 'Syncing...';
+    saveNameBtn.disabled = true;
+    try {
+      await loadBoard(true);
+    } finally {
+      saveNameBtn.textContent = 'Save & Sync';
+      saveNameBtn.disabled = false;
+    }
+  };
+
+  refreshBtn.onclick = () => loadBoard(true);
+  prevBtn.onclick = () => { page--; renderBoard(); };
+  nextBtn.onclick = () => { page++; renderBoard(); };
+
+  renderFilters();
+  loadBoard(true);
+})();
+</script>
 
 </body>
 </html>
