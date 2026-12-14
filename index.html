@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aetherflow Save Vault</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #131f3a 0%, #070b17 65%, #040710 100%);
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: rgba(11, 16, 28, 0.94);
+      border: 1.5px solid rgba(250, 204, 21, 0.45);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55), 0 0 28px rgba(56, 242, 255, 0.12);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+    }
+    h1 {
+      margin: 12px 0 6px;
+      font-size: 20px;
+      color: #fde047;
+      letter-spacing: 0.02em;
+    }
+    p {
+      margin: 0 0 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #94a3b8;
+    }
+    .box {
+      background: rgba(5, 9, 20, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #bae6fd;
+    }
+    .muted { color: #94a3b8; font-size: 11px; margin-top: 10px; }
+    .ok { color: #6ee7b7; font-weight: 700; }
+    .empty { color: #fcd34d; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge"><span class="dot"></span> idb+ls bridge</div>
+    <h1>Aetherflow Save Vault — Active &amp; Ready</h1>
+    <p>
+      This fixed-origin GitHub Pages vault securely stores your Aetherflow save
+      in browser IndexedDB + localStorage across sessions.
+    </p>
+    <div id="vault-status" class="box">Checking stored save...</div>
+    <div class="muted">
+      Origin allowlist: *.scf.usercontent.goog · jkcolab-hub.github.io · localhost
+    </div>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var DEFAULT_KEY = 'aetherflow_save_v1';
+    var DB_NAME = 'aetherflow_vault_db';
+    var STORE_NAME = 'kv';
+    var STORAGE_TAG = 'idb+ls';
+    var ALLOWED_SCF_RE = /^https:\/\/[a-z0-9-]+\.scf\.usercontent\.goog$/i;
+    var ALLOWED_LOCAL_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+    var ALLOWED_VAULT_ORIGIN = 'https://jkcolab-hub.github.io';
+
+    var dbPromise = null;
+
+    function isAllowedOrigin(origin) {
+      if (typeof origin !== 'string' || !origin) return false;
+      return (
+        origin === ALLOWED_VAULT_ORIGIN ||
+        ALLOWED_SCF_RE.test(origin) ||
+        ALLOWED_LOCAL_RE.test(origin)
+      );
+    }
+
+    function openDb() {
+      if (dbPromise) return dbPromise;
+      if (typeof indexedDB === 'undefined') {
+        return Promise.resolve(null);
+      }
+      dbPromise = new Promise(function (resolve) {
+        try {
+          var req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = function () {
+            try {
+              var db = req.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME);
+              }
+            } catch (e) {}
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { dbPromise = null; resolve(null); };
+          req.onblocked = function () { dbPromise = null; resolve(null); };
+        } catch (e) {
+          dbPromise = null;
+          resolve(null);
+        }
+      });
+      return dbPromise;
+    }
+
+    function idbGet(key) {
+      return openDb().then(function (db) {
+        if (!db) return null;
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(STORE_NAME, 'readonly');
+            var req = tx.objectStore(STORE_NAME).get(key);
+            req.onsuccess = function () {
+              resolve(req.result !== undefined ? req.result : null);
+            };
+            req.onerror = function () { resolve(null); };
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      });
+    }
+
+    function idbSet(key, val) {
+      return openDb().then(function (db) {
+        if (!db) return false;
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(val, key);
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { resolve(false); };
+            tx.onabort = function () { resolve(false); };
+          } catch (e) {
+            resolve(false);
+          }
+        });
+      });
+    }
+
+    function idbDelete(key) {
+      return openDb().then(function (db) {
+        if (!db) return false;
+        return new Promise(function (resolve) {
+          try {
+            var tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).delete(key);
+            tx.oncomplete = function () { resolve(true); };
+            tx.onerror = function () { resolve(false); };
+            tx.onabort = function () { resolve(false); };
+          } catch (e) {
+            resolve(false);
+          }
+        });
+      });
+    }
+
+    function lsGet(key) {
+      try {
+        return window.localStorage ? window.localStorage.getItem(key) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function lsSet(key, val) {
+      try {
+        if (!window.localStorage) return false;
+        window.localStorage.setItem(key, val);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function lsDelete(key) {
+      try {
+        if (window.localStorage) window.localStorage.removeItem(key);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function loadValue(key) {
+      return idbGet(key).then(function (idbVal) {
+        if (typeof idbVal === 'string' && idbVal.length > 0) {
+          return idbVal;
+        }
+        var lsVal = lsGet(key);
+        return typeof lsVal === 'string' && lsVal.length > 0 ? lsVal : null;
+      });
+    }
+
+    function saveValue(key, payload) {
+      var str = typeof payload === 'string' ? payload : JSON.stringify(payload);
+      var lsOk = lsSet(key, str);
+      return idbSet(key, str).then(function (idbOk) {
+        return idbOk || lsOk;
+      });
+    }
+
+    function clearValue(key) {
+      lsDelete(key);
+      return idbDelete(key).then(function () { return true; });
+    }
+
+    function replyTo(source, origin, data) {
+      if (!source || typeof source.postMessage !== 'function') return;
+      try {
+        source.postMessage(data, origin);
+      } catch (e) {}
+    }
+
+    function refreshStatusUi() {
+      var el = document.getElementById('vault-status');
+      if (!el) return;
+      loadValue(DEFAULT_KEY).then(function (raw) {
+        if (!raw) {
+          el.innerHTML =
+            '<div class="empty">Vault Empty — No save stored yet</div>' +
+            '<div>Ready to receive automatic saves from Aetherflow.</div>';
+          return;
+        }
+        var kb = (raw.length / 1024).toFixed(1) + ' KB';
+        var detail = 'Key: ' + DEFAULT_KEY + ' · Size: ' + kb;
+        try {
+          var parsed = JSON.parse(raw);
+          var data = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+          if (data && typeof data.heroLevel === 'number') {
+            var at = typeof data.ascensionCount === 'number' ? data.ascensionCount : 0;
+            var ts = data.savedAt ? new Date(data.savedAt).toLocaleString() : 'Recorded';
+            detail = 'Hero Lv.' + data.heroLevel + ' · AT ' + at + ' · ' + kb + '<br/>Updated: ' + ts;
+          }
+        } catch (e) {}
+        el.innerHTML =
+          '<div class="ok">✓ Save Stored in Vault</div>' +
+          '<div>' + detail + '</div>';
+      });
+    }
+
+    window.addEventListener('message', function (event) {
+      if (!isAllowedOrigin(event.origin)) return;
+      var msg = event.data;
+      if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string') return;
+
+      var reqId = typeof msg.reqId === 'string' ? msg.reqId : '';
+      var key = typeof msg.key === 'string' && msg.key ? msg.key : DEFAULT_KEY;
+      var src = event.source;
+      var orig = event.origin;
+
+      if (msg.type === 'PING') {
+        replyTo(src, orig, {
+          type: 'PONG',
+          reqId: reqId,
+          ok: true,
+          storage: STORAGE_TAG
+        });
+        return;
+      }
+
+      if (msg.type === 'LOAD') {
+        loadValue(key)
+          .then(function (payload) {
+            replyTo(src, orig, {
+              type: 'LOAD_RESULT',
+              reqId: reqId,
+              ok: true,
+              payload: payload
+            });
+          })
+          .catch(function (err) {
+            replyTo(src, orig, {
+              type: 'LOAD_RESULT',
+              reqId: reqId,
+              ok: false,
+              payload: null,
+              error: String(err)
+            });
+          });
+        return;
+      }
+
+      if (msg.type === 'SAVE') {
+        if (msg.payload === undefined || msg.payload === null) {
+          replyTo(src, orig, {
+            type: 'SAVE_RESULT',
+            reqId: reqId,
+            ok: false,
+            error: 'Missing payload'
+          });
+          return;
+        }
+        saveValue(key, msg.payload)
+          .then(function (ok) {
+            refreshStatusUi();
+            replyTo(src, orig, {
+              type: 'SAVE_RESULT',
+              reqId: reqId,
+              ok: ok
+            });
+          })
+          .catch(function (err) {
+            replyTo(src, orig, {
+              type: 'SAVE_RESULT',
+              reqId: reqId,
+              ok: false,
+              error: String(err)
+            });
+          });
+        return;
+      }
+
+      if (msg.type === 'CLEAR') {
+        clearValue(key)
+          .then(function () {
+            refreshStatusUi();
+            replyTo(src, orig, {
+              type: 'CLEAR_RESULT',
+              reqId: reqId,
+              ok: true
+            });
+          })
+          .catch(function (err) {
+            replyTo(src, orig, {
+              type: 'CLEAR_RESULT',
+              reqId: reqId,
+              ok: false,
+              error: String(err)
+            });
+          });
+      }
+    });
+
+    refreshStatusUi();
+
+    if (window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage(
+          { type: 'VAULT_READY', storage: STORAGE_TAG },
+          '*'
+        );
+      } catch (e) {}
+    }
+  })();
+  </script>
+</body>
+</html>
